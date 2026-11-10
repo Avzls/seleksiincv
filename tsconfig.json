@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "noEmit": true,
+    "types": ["node"],
+    "jsx": "preserve",
+    "baseUrl": ".",
+    "paths": {
+      "@seleksiin/shared": ["./packages/shared/src/index.ts"],
+      "@seleksiin/shared/*": ["./packages/shared/src/*"]
+    }
+  },
+  "include": ["apps/**/*.ts", "apps/**/*.tsx", "packages/**/*.ts", "scripts/**/*.ts", "db/**/*.ts", "phase0/**/*.ts", "tests/**/*.ts"],
+  "exclude": ["node_modules", "apps/web", ".next", "apps/web/.next"]
+}

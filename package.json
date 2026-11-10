@@ -1,0 +1,68 @@
+{
+  "name": "seleksiin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Seleksiin - Sistem Screening CV Otomatis (Bulk)",
+  "scripts": {
+    "stack:up": "tsx scripts/stack.ts up",
+    "stack:down": "tsx scripts/stack.ts down",
+    "stack:status": "tsx scripts/stack.ts status",
+    "pg:start": "tsx scripts/pg-start.ts",
+    "db:migrate": "tsx db/migrate.ts",
+    "dev:api": "tsx watch apps/api/src/main.ts",
+    "dev:worker": "tsx watch apps/api/src/worker.ts",
+    "dev:web": "next dev apps/web -p 3000",
+    "start:api": "tsx apps/api/src/main.ts",
+    "start:worker": "tsx apps/api/src/worker.ts",
+    "start:web": "next start apps/web -p 3000",
+    "build:web": "next build apps/web && node scripts/standalone-fix.mjs",
+    "phase0:generate": "python phase0/generate_dataset.py",
+    "phase0:measure": "tsx phase0/measure.ts",
+    "phase0:regression": "tsx phase0/regression.ts",
+    "test:e2e": "tsx tests/e2e.ts",
+    "smoke": "tsx scripts/smoke.ts",
+    "notify": "tsx scripts/notify.ts"
+  },
+  "dependencies": {
+    "@seleksiin/shared": "workspace:*",
+    "@tanstack/react-virtual": "^3.14.26",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "express": "^5.1.0",
+    "google-auth-library": "^10.5.0",
+    "lucide-react": "^0.468.0",
+    "mammoth": "^1.9.0",
+    "motion": "^14.9.1",
+    "multer": "^2.0.2",
+    "next": "^15.5.0",
+    "pg": "^8.13.1",
+    "pg-boss": "^12.38.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/cookie-parser": "^1.4.8",
+    "@types/express": "^5.0.0",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+# Normalisasi akhir baris: simpan LF di repositori, apa pun OS-nya.
+# Skrip shell wajib LF agar tidak gagal di server Linux.
+* text=auto
+*.sh text eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

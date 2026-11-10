@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0f1b2d;
+  --color-muted: #5b6b7f;
+  --color-line: #dde5ee;
+  --color-surface: #f5f8fb;
+  --color-primary: #005caa;
+  --color-primary-hover: #004a88;
+  --color-primary-soft: #e6f0f9;
+  --color-success: #1a7f4b;
+  --color-success-soft: #e3f4ea;
+  --color-warning: #b7791f;
+  --color-warning-soft: #fff4dc;
+  --color-danger: #c0392b;
+  --color-danger-soft: #fde9e7;
+
+  /* Bayangan berlapis tipis: satu bahasa visual untuk kartu, popover, panel. */
+  --shadow-card: 0 1px 2px 0 rgb(15 27 45 / 0.04), 0 1px 3px 0 rgb(15 27 45 / 0.03);
+  --shadow-pop: 0 18px 40px -20px rgb(15 27 45 / 0.28);
+  --shadow-float: 0 30px 80px -30px rgb(15 27 45 / 0.45);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /*
+   * Jaring pengaman tata letak: tidak ada elemen yang boleh membuat halaman bisa
+   * digeser mendatar di ponsel. `clip` dipakai (bukan `hidden`) supaya tidak
+   * menciptakan scroll container yang bisa merusak elemen sticky/fixed.
+   */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  /*
+   * Safari iOS memperbesar seluruh halaman secara otomatis ketika kolom isian
+   * ber-font di bawah 16px disentuh. Halaman yang ter-zoom tampak "melenceng":
+   * judul terpotong di kiri dan isi melewati tepi kanan. Semua kontrol form
+   * dipaksa 16px di ponsel (desktop tetap mengikuti kelas utilitasnya).
+   */
+  @media (max-width: 39.99rem) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  body {
+    background: #ffffff;
+    color: var(--color-ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-primary-soft);
+  }
+}
+
+/* Scrollbar tipis supaya tabel besar tidak terasa berat. */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #c7d4e2 transparent;
+}
+.thin-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: #c7d4e2;
+  border-radius: 999px;
+  border: 3px solid #fff;
+}
+
+/* Kartu yang meluncur masuk di layar proses. */
+@keyframes lane-in {
+  from {
+    opacity: 0;
+    transform: translateX(-14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lane-in {
+  animation: lane-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 220ms ease-out both;
+}
+
+/* ---------------------------------------------------------------- gerak layar */
+
+/**
+ * Perpindahan antar halaman. Setiap halaman yang dipasang naik sedikit sambil
+ * memudar masuk, jadi perpindahan menu terasa satu tarikan, bukan kedipan.
+ * Dipakai Shell (pembungkus konten) dan berlaku juga di desktop.
+ */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-in {
+  animation: page-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Panel akun di ponsel: naik dari bawah seperti laci. */
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sheet-up {
+  animation: sheet-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Penanda pilihan pada navigasi bawah. */
+@keyframes nav-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.nav-in {
+  animation: nav-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Sembunyikan bilah gulir untuk baris tab yang digeser mendatar. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
