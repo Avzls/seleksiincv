@@ -49,10 +49,13 @@ if (existsSync(publicSrc)) {
 
 // 4. .env: server.js memuat dotenv dari cwd-nya sendiri; sediakan salinan
 //    supaya PM2 bisa menjalankan folder ini langsung bila diinginkan.
-const envSrc = path.join(ROOT, '.env');
-if (existsSync(envSrc)) {
+//    Di server yang ada adalah .env.production, bukan .env.
+const envSrc = ['.env.production', '.env']
+  .map((n) => path.join(ROOT, n))
+  .find((p) => existsSync(p));
+if (envSrc) {
   copyFileSync(envSrc, path.join(STANDALONE, '.env'));
-  console.log('[standalone] .env disalin');
+  console.log(`[standalone] ${path.basename(envSrc)} disalin sebagai .env`);
 }
 
 mkdirSync(APP_OUT, { recursive: true });

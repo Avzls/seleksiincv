@@ -15,9 +15,26 @@ import { config } from '../scripts/env.ts';
 const { Client } = pg;
 const MIG_DIR = path.join(config.ROOT, 'db/migrations');
 
-/** URL runtime (seleksiin_app). Di dev, trust auth jadi password opsional. */
-export const APP_DATABASE_URL = process.env.APP_DATABASE_URL
-  ?? config.DATABASE_URL.replace('postgres://seleksiin@', 'postgres://seleksiin_app@');
+/**
+ * URL RUNTIME — role `seleksiin_app`, BUKAN pemilik tabel, supaya RLS benar
+ * benar berlaku. Prioritas: `APP_DATABASE_URL` eksplisit, lalu diturunkan dari
+ * `DATABASE_URL`.
+ *
+ * Penurunan memakai URL, bukan `replace('postgres://seleksiin@', ...)`: di
+ * server `DATABASE_URL` memuat sandi (`postgres://seleksiin:SANDI@host/db`),
+ * sehingga replace berbasis string tidak cocok dan runtime diam-diam memakai
+ * koneksi OWNER — RLS mati tanpa satu pun pesan galat.
+ */
+function urlRuntime(): string {
+  if (process.env.APP_DATABASE_URL) return process.env.APP_DATABASE_URL;
+  const u = new URL(config.DATABASE_URL);
+  if (u.username === 'seleksiin_app') return u.toString();
+  u.username = 'seleksiin_app';
+  // Di produksi sandi kedua role berbeda; di dev trust auth memakai sandi kosong.
+  if (process.env.APP_DATABASE_PASSWORD) u.password = process.env.APP_DATABASE_PASSWORD;
+  return u.toString();
+}
+export const APP_DATABASE_URL = urlRuntime();
 
 async function main() {
   // Jangan pakai string replace: "postgres://seleksiin@" ikut rusak.

@@ -1,8 +1,28 @@
-import 'dotenv/config';
 import path from 'node:path';
 import fs from 'node:fs';
+import dotenv from 'dotenv';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
+
+/**
+ * Berkas env yang dipakai:
+ *   produksi    -> .env.production, lalu .env
+ *   pengembangan-> .env, lalu .env.production
+ *
+ * dotenv TIDAK menimpa variabel yang sudah ada di process.env, jadi nilai yang
+ * diberikan PM2/systemd selalu menang. Urutan ini penting untuk skrip CLI
+ * (`pnpm db:migrate`, `pnpm smoke`) yang berjalan di luar PM2 dan hanya punya
+ * berkas, bukan process.env.
+ */
+const URUTAN_ENV = process.env.NODE_ENV === 'production'
+  ? ['.env.production', '.env']
+  : ['.env', '.env.production'];
+const KANDIDAT_ENV = [
+  process.env.DOTENV_CONFIG_PATH,
+  ...URUTAN_ENV.map((n) => path.join(ROOT, n)),
+].filter((p): p is string => typeof p === 'string' && p !== '');
+const ENV_FILE = KANDIDAT_ENV.find((p) => fs.existsSync(p));
+if (ENV_FILE) dotenv.config({ path: ENV_FILE });
 
 function str(k: string, def = ''): string { return process.env[k] ?? def; }
 function num(k: string, def: number): number { const v = Number(process.env[k]); return Number.isFinite(v) ? v : def; }
