@@ -42,6 +42,7 @@
     "pg-boss": "^12.38.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "three": "^0.187.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -53,6 +54,7 @@
     "@types/pg": "^8.11.10",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^4.1.0",
     "tsx": "^4.23.15",
