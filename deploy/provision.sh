@@ -176,7 +176,7 @@ fi
 
 # ---------------------------------------------------------------------- build
 log "Pasang dependensi & build"
-sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && pnpm install --frozen-lockfile || pnpm install"
+sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && CI=true pnpm install --frozen-lockfile || CI=true pnpm install"
 sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && pnpm db:migrate"
 sudo -u "$APP_USER" bash -lc "cd '$APP_DIR' && pnpm build:web"
 
