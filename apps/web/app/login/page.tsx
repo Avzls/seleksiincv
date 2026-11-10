@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Check, Loader2 } from 'lucide-react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
 import LoginScene from '../../components/LoginScene';
+import Logo from '../../components/Logo';
 
 /**
  * Halaman masuk produksi: satu-satunya pintu masuk aplikasi lewat Google.
@@ -53,14 +54,14 @@ function GoogleMark({ className = 'size-5' }: { className?: string }) {
   );
 }
 
-/** Lambang merek: kotak biru dengan tanda centang, dipakai di kartu dan kerangka. */
-function Lambang({ className = 'size-14' }: { className?: string }) {
+/** Lambang merek: ikon aplikasi di dalam lingkaran cahaya lembut. */
+function Lambang({ className = 'size-16' }: { className?: string }) {
   return (
     <span
-      className={`relative flex items-center justify-center rounded-2xl bg-gradient-to-br from-[#37a0ff] via-[#0a74d0] to-[#004d8f] shadow-[0_20px_50px_-14px_rgba(55,160,255,0.85)] ring-1 ring-white/25 ${className}`}
+      className={`relative inline-flex items-center justify-center ${className}`}
     >
-      <Check className="size-1/2 text-white" strokeWidth={3} />
-      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-b from-white/35 to-transparent opacity-60" />
+      <span aria-hidden className="pointer-events-none absolute -inset-4 rounded-full bg-[radial-gradient(circle,rgba(55,160,255,0.55),transparent_68%)] blur-md" />
+      <Logo className="relative size-full shadow-[0_24px_60px_-18px_rgba(55,160,255,0.95)]" alt="Seleksiin" />
     </span>
   );
 }

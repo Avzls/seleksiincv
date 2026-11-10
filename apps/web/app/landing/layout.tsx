@@ -2,9 +2,19 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
-  title: 'Seleksiin — CV dibuat untuk manusia, dibaca mesin',
+  // `absolute` supaya templat judul di akar tidak menambahkan "· Seleksiin"
+  // pada judul yang sudah memuat nama merek.
+  title: { absolute: 'Seleksiin — CV dibuat untuk manusia, dibaca mesin' },
   description:
     'Seleksiin mengubah tiap CV jadi data terstruktur yang bisa diaudit: hemat token 84–94%, hasil per CV, dan setiap keputusan menyimpan buktinya.',
+  alternates: { canonical: '/landing' },
+  openGraph: {
+    url: '/landing',
+    title: 'Seleksiin — CV dibuat untuk manusia, dibaca mesin',
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Seleksiin' }],
+    description:
+      'Ubah tiap CV jadi data terstruktur yang bisa diaudit: hemat token 84–94%, hasil per CV, bukti untuk setiap keputusan.',
+  },
 };
 
 export default function LandingLayout({ children }: { children: ReactNode }) {

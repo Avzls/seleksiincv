@@ -88,14 +88,8 @@
 }
 
 .lp-logo-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  background: var(--lp-hot);
-  color: #fff;
+  width: 26px;
+  height: 26px;
 }
 
 .lp-brand {

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { CARD_CLASS, CARDS, CardFace, metaOf } from './cards';
+import Logo from '../../components/Logo';
 import './landing.css';
 
 /**
@@ -374,17 +375,7 @@ export default function LandingPage() {
       <div className="lp-stage" ref={stageRef}>
         <header className="lp-nav">
           <a className="lp-logo" href="/" aria-label="Seleksiin">
-            <span className="lp-logo-mark" aria-hidden="true">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M4 12.5 9.5 18 20 6"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
+            <Logo className="lp-logo-mark" />
             <span className="lp-brand">Seleksiin</span>
           </a>
 

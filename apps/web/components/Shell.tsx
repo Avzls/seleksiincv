@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Check,
   LayoutDashboard,
   LogOut,
   ShieldCheck,
@@ -12,6 +11,7 @@ import {
 import { api } from '@/lib/api';
 import type { Health, Me } from '@/lib/types';
 import { BottomNav } from './BottomNav';
+import Logo from './Logo';
 import { cx } from './ui';
 
 /**
@@ -127,9 +127,7 @@ export function Shell({
           style={{ maxWidth: max }}
         >
           <Link href="/" className="flex items-center gap-2 md:gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-white shadow-sm md:size-9">
-              <Check className="size-[18px] md:size-5" strokeWidth={3} />
-            </span>
+            <Logo className="size-8 md:size-9" />
             <span className="text-[17px] font-semibold tracking-tight text-ink md:text-lg">
               Seleksiin
             </span>
