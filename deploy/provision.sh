@@ -76,7 +76,9 @@ fi
 
 log "pnpm & pm2"
 corepack enable
-corepack prepare pnpm@latest --activate
+# Versi dikunci: pnpm 12+ memindahkan `onlyBuiltDependencies` keluar dari
+# package.json, sehingga postinstall esbuild diblokir dan build gagal.
+corepack prepare pnpm@10.18.3 --activate
 npm install -g pm2 --silent
 
 # ----------------------------------------------------------------- pemakai app

@@ -73,13 +73,18 @@ async function main() {
     }
   }
 
-  // Bootstrap user: DEV MODE auto-login HRD + 1 Admin (tanpa password, login Google menyusul).
-  const devEmail = config.DEV_USER_EMAIL;
-  const adminEmail = config.ADMIN_EMAILS[0] ?? 'admin@seleksiin.local';
-  await c.query(`INSERT INTO public.users (email, name, role) VALUES ($1,$2,'hrd') ON CONFLICT (email) DO NOTHING`,
-    [devEmail, config.DEV_USER_NAME]);
-  await c.query(`INSERT INTO public.users (email, name, role) VALUES ($1,'Administrator','admin') ON CONFLICT (email) DO NOTHING`,
-    [adminEmail]);
+  // Bootstrap user. Di produksi akun contoh dev TIDAK dibuat: login Google
+  // terbuka, jadi siapa pun yang masuk otomatis menjadi HRD. ADMIN_EMAILS[0]
+  // ditempatkan sebagai admin pertama supaya panel User bisa dibuka.
+  if (!config.isProd) {
+    await c.query(`INSERT INTO public.users (email, name, role) VALUES ($1,$2,'hrd') ON CONFLICT (email) DO NOTHING`,
+      [config.DEV_USER_EMAIL, config.DEV_USER_NAME]);
+  }
+  const adminEmail = config.ADMIN_EMAILS[0];
+  if (adminEmail) {
+    await c.query(`INSERT INTO public.users (email, name, role) VALUES ($1,'Administrator','admin') ON CONFLICT (email) DO NOTHING`,
+      [adminEmail]);
+  }
   await c.end();
 
   // Verifikasi RLS aktif dengan koneksi non-owner.

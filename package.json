@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.18.3",
   "description": "Seleksiin - Sistem Screening CV Otomatis (Bulk)",
   "scripts": {
     "stack:up": "tsx scripts/stack.ts up",
