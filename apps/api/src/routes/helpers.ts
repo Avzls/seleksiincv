@@ -48,6 +48,13 @@ export function h<T>(
         res.status(status).json({ error: { code, message: e.message } });
         return;
       }
+      if (code === '42501') {
+        // Pelanggaran kebijakan RLS: pengguna mencoba menyentuh baris yang bukan
+        // miliknya. Bukan kesalahan server — jawab 403 dengan pesan yang jelas.
+        console.error('[api] rls ditolak', e?.message?.slice(0, 200));
+        res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Anda tidak punya akses ke data ini.' } });
+        return;
+      }
       // Jangan pernah membocorkan isi CV / kunci API lewat log error.
       console.error('[api] error', e?.message?.slice(0, 200));
       res.status(500).json({ error: { code: 'INTERNAL', message: 'Terjadi kesalahan pada server.' } });
