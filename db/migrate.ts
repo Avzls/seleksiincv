@@ -6,35 +6,20 @@
  *  - runtime sebagai `seleksiin_app` (non-owner) supaya RLS benar-benar aktif.
  *    Kalau runtime connect sebagai owner, RLS dilewati dan jaminan
  *    "lowongan cuma terlihat pemiliknya" jadi bohong.
+ *
+ * Berkas ini hanya boleh dijalankan sebagai perintah (`pnpm db:migrate`).
+ * Derivasi URL runtime tinggal di `db/app-url.ts` supaya modul ini bisa diimpor
+ * tanpa ikut menjalankan migrasi.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { config } from '../scripts/env.ts';
+import { APP_DATABASE_URL } from './app-url.ts';
 
 const { Client } = pg;
 const MIG_DIR = path.join(config.ROOT, 'db/migrations');
-
-/**
- * URL RUNTIME — role `seleksiin_app`, BUKAN pemilik tabel, supaya RLS benar
- * benar berlaku. Prioritas: `APP_DATABASE_URL` eksplisit, lalu diturunkan dari
- * `DATABASE_URL`.
- *
- * Penurunan memakai URL, bukan `replace('postgres://seleksiin@', ...)`: di
- * server `DATABASE_URL` memuat sandi (`postgres://seleksiin:SANDI@host/db`),
- * sehingga replace berbasis string tidak cocok dan runtime diam-diam memakai
- * koneksi OWNER — RLS mati tanpa satu pun pesan galat.
- */
-function urlRuntime(): string {
-  if (process.env.APP_DATABASE_URL) return process.env.APP_DATABASE_URL;
-  const u = new URL(config.DATABASE_URL);
-  if (u.username === 'seleksiin_app') return u.toString();
-  u.username = 'seleksiin_app';
-  // Di produksi sandi kedua role berbeda; di dev trust auth memakai sandi kosong.
-  if (process.env.APP_DATABASE_PASSWORD) u.password = process.env.APP_DATABASE_PASSWORD;
-  return u.toString();
-}
-export const APP_DATABASE_URL = urlRuntime();
 
 async function main() {
   // Jangan pakai string replace: "postgres://seleksiin@" ikut rusak.
@@ -100,4 +85,10 @@ async function main() {
   console.log('[migrate] SELESAI');
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+// Hanya jalan bila berkas ini adalah titik masuk perintah. Tanpa penjaga ini,
+// `import ... from 'db/migrate.ts'` di tempat lain akan mengeksekusi migrasi
+// setiap kali proses dinyalakan.
+const titikMasuk = process.argv[1] ? pathToFileURL(process.argv[1]).href : '';
+if (import.meta.url === titikMasuk) {
+  main().catch((e) => { console.error(e); process.exit(1); });
+}

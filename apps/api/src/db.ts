@@ -1,5 +1,5 @@
 import pg from 'pg';
-import { APP_DATABASE_URL } from '../../../db/migrate.ts';
+import { APP_DATABASE_URL } from '../../../db/app-url.ts';
 import { config } from '../../../scripts/env.ts';
 
 /**
