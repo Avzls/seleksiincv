@@ -149,7 +149,7 @@ function LoginCard() {
           ) : (
             <GoogleMark className="size-5" />
           )}
-          <span>{cek ? 'Memeriksa sesi...' : lanjut ? 'Mengalihkan ke Google...' : 'Masuk dengan Google'}</span>
+          <span>{lanjut ? 'Mengalihkan ke Google...' : 'Masuk dengan Google'}</span>
         </button>
       </div>
     </div>
