@@ -52,7 +52,10 @@ apt-get install -y -qq curl ca-certificates gnupg git poppler-utils \
 log "Web server: ${WEB_SERVER}"
 if [[ "$WEB_SERVER" == "apache" ]]; then
   apt-get install -y -qq apache2 python3-certbot-apache
-  a2enmod proxy proxy_http headers rewrite ssl remoteip >/dev/null
+  a2enmod proxy proxy_http headers rewrite ssl >/dev/null
+  # mod_remoteip menyusun IP asli di balik Cloudflare/CDN. Bukan syarat mutlak:
+  # tanpa modul ini Apache tetap meneruskan X-Forwarded-For seperti biasa.
+  a2enmod remoteip >/dev/null 2>&1 || warn "mod_remoteip tidak tersedia — X-Forwarded-For dipakai apa adanya"
 else
   apt-get install -y -qq nginx python3-certbot-nginx
 fi
