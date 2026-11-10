@@ -1,7 +1,7 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { AlertTriangle, Check, Loader2 } from 'lucide-react';
 import LoginScene from '../../components/LoginScene';
 
@@ -67,18 +67,26 @@ function Lambang({ className = 'size-14' }: { className?: string }) {
 
 function LoginCard() {
   const router = useRouter();
-  const params = useSearchParams();
   const [cek, setCek] = useState(true);
   const [lanjut, setLanjut] = useState(false);
+  const [galat, setGalat] = useState<{ judul: string; isi: string } | null>(null);
+  // Tujuan setelah masuk dibaca sekali dari URL dan disimpan di ref supaya
+  // tombol tidak perlu menunggu hidrasi parameter.
+  const nextRef = useRef('/');
 
-  const kode = params.get('error');
-  const galat = kode ? (PESAN_GALAT[kode] ?? PESAN_GALAT.gagal) : null;
-
-  // Hanya izinkan tujuan internal; "//evil.com" diperlakukan sebagai "/".
-  const mentah = params.get('next') ?? '/';
-  const next = mentah.startsWith('/') && !mentah.startsWith('//') ? mentah : '/';
-
+  // Query string dibaca dari window, bukan useSearchParams(): dengan begitu
+  // halaman tetap dirender statis dan kartu masuk sudah ada di HTML pertama —
+  // tidak ada kedipan kerangka sebelum hidrasi selesai.
   useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const kode = q.get('error');
+    setGalat(kode ? (PESAN_GALAT[kode] ?? PESAN_GALAT.gagal) : null);
+
+    // Hanya izinkan tujuan internal; "//evil.com" diperlakukan sebagai "/".
+    const mentah = q.get('next') ?? '/';
+    const next = mentah.startsWith('/') && !mentah.startsWith('//') ? mentah : '/';
+    nextRef.current = next;
+
     let alive = true;
     // Sudah punya sesi (mis. membuka /login dari tautan lama) -> langsung masuk.
     fetch('/api/v1/me', { credentials: 'same-origin' })
@@ -91,7 +99,7 @@ function LoginCard() {
     return () => {
       alive = false;
     };
-  }, [router, next]);
+  }, [router]);
 
   function masuk() {
     setLanjut(true);
@@ -99,7 +107,7 @@ function LoginCard() {
     // tidak bisa menebaknya dari header Host.
     const origin = window.location.origin;
     window.location.href =
-      `/api/v1/auth/google?origin=${encodeURIComponent(origin)}&next=${encodeURIComponent(next)}`;
+      `/api/v1/auth/google?origin=${encodeURIComponent(origin)}&next=${encodeURIComponent(nextRef.current)}`;
   }
 
   const sibuk = cek || lanjut;
@@ -148,20 +156,13 @@ function LoginCard() {
   );
 }
 
-/** Kerangka saat useSearchParams() masih menunggu: kartu yang sama, tanpa tombol aktif. */
-function Kerangka() {
-  return (
-    <div className="relative z-10 flex w-full max-w-[23rem] flex-col items-center">
-      <Lambang className="size-16" />
-      <h1 className="mt-6 text-[30px] font-semibold leading-none tracking-tight text-white">Seleksiin</h1>
-      <div className="mt-8 flex h-[124px] w-full items-center justify-center rounded-3xl border border-white/10 bg-white/[0.045] backdrop-blur-xl">
-        <Loader2 className="size-5 animate-spin text-white/70" />
-      </div>
-    </div>
-  );
-}
 
-// useSearchParams() wajib dibungkus Suspense agar halaman bisa diprerender.
+
+// useSearchParams tidak dipakai; halaman dirender statis dan kartu masuk sudah
+// ada di HTML pertama, tanpa kerangka pemuatan.
+
+
+// Halaman statis: kartu masuk sudah ada di HTML pertama.
 export default function LoginPage() {
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#050c17] px-5 py-12">
@@ -182,9 +183,7 @@ export default function LoginPage() {
         className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(5,12,23,0.65)_0%,rgba(5,12,23,0)_30%,rgba(5,12,23,0.55)_100%)]"
       />
 
-      <Suspense fallback={<Kerangka />}>
-        <LoginCard />
-      </Suspense>
+      <LoginCard />
     </main>
   );
 }
