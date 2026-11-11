@@ -904,3 +904,33 @@
     --lp-top: 58svh;
   }
 }
+/* ---- footer landing ---- */
+.lp-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem 1.75rem;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 1.4rem 2rem 2.2rem;
+  font-size: .84rem;
+  opacity: .72;
+}
+
+.lp-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.1rem;
+}
+
+.lp-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(255, 255, 255, .35);
+}
+
+.lp-footer a:hover {
+  text-decoration-color: currentColor;
+}

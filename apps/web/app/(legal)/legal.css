@@ -1,0 +1,85 @@
+/* Halaman legal: sengaja polos. Cukup satu kolom teks yang nyaman dibaca,
+   disiplin spasi, tanpa dekorasi — isilah yang penting, bukan hiasan. */
+
+.legal {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #fbfbf9;
+  color: #1c2430;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.legal-head {
+  padding: 1.1rem 1.5rem;
+  border-bottom: 1px solid #e7e5df;
+}
+
+.legal-home {
+  color: #005caa;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.legal-home:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal-main {
+  flex: 1;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 3rem;
+  box-sizing: border-box;
+}
+
+.legal-main h1 {
+  font-size: 1.7rem;
+  line-height: 1.25;
+  margin: 0 0 .4rem;
+}
+
+.legal-main .legal-tgl {
+  color: #6b7280;
+  font-size: .9rem;
+  margin: 0 0 1.8rem;
+}
+
+.legal-main h2 {
+  font-size: 1.08rem;
+  margin: 1.8rem 0 .5rem;
+}
+
+.legal-main p,
+.legal-main li {
+  margin: 0 0 .65rem;
+  color: #333c48;
+}
+
+.legal-main ul,
+.legal-main ol {
+  padding-left: 1.3rem;
+  margin: 0 0 1rem;
+}
+
+.legal-main a {
+  color: #005caa;
+}
+
+.legal-foot {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e7e5df;
+  color: #6b7280;
+  font-size: .85rem;
+}
+
+.legal-foot a {
+  color: inherit;
+}
+
+@media print {
+  .legal-head { display: none; }
+}

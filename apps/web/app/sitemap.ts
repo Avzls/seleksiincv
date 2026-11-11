@@ -9,5 +9,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     { url: alamat, lastModified: sekarang, changeFrequency: 'monthly', priority: 1 },
+    { url: `${alamat}/license`, lastModified: sekarang, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${alamat}/dmca`, lastModified: sekarang, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${alamat}/terms`, lastModified: sekarang, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${alamat}/privacy`, lastModified: sekarang, changeFrequency: 'yearly', priority: 0.4 },
   ];
 }
