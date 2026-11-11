@@ -4,10 +4,11 @@ import { z } from 'zod';
 import { config } from '../../../../scripts/env.ts';
 import { h, apiError, ownJob, activeCriteria, ruleFromRow, jobAliases, pageArgs, encodeCursor, deriveUlang } from './helpers.ts';
 import { auditTx } from '../auth.ts';
-import { getSetting } from '../db.ts';
+import { getSetting, systemPool } from '../db.ts';
+import { relasiUntuk, syaratSkill } from '../skill-ai.ts';
 import {
   evaluate, ringkasAlasan, flagsForEval, FIELD_CATALOG, RuleSchema, ExperienceConfigSchema,
-  DEFAULT_EXPERIENCE_CONFIG, plusDays, formatID, type Rule,
+  DEFAULT_EXPERIENCE_CONFIG, plusDays, formatID, canon, type Rule,
 } from '@seleksiin/shared';
 import { mountBatches } from './batches.ts';
 import { mountCandidates } from './candidates.ts';
@@ -149,7 +150,8 @@ api.get('/jobs/:id/criteria/versions', h(async (req, _res, _user, c) => {
   return { items: r.rows };
 }));
 
-/** Pratinjau langsung: hitung dari EKSTRAKSI TERSIMPAN, TANPA AI. */
+/** Pratinjau langsung dari EKSTRAKSI TERSIMPAN. Tanpa panggilan AI: pratinjau
+ *  hanya memakai relasi keahlian yang sudah tersimpan. */
 api.post('/jobs/:id/criteria/simulate', h(async (req, _res, _user, c) => {
   const j = await ownJob(c, req.params.id);
   const rules: Rule[] = z.array(RuleSchema).parse(req.body.rules ?? []);
@@ -159,11 +161,19 @@ api.post('/jobs/:id/criteria/simulate', h(async (req, _res, _user, c) => {
      FROM public.extractions e JOIN public.candidates cd ON cd.id=e.candidate_id
      WHERE cd.job_id=$1 ORDER BY e.candidate_id, e.created_at DESC`, [j.id]);
   const out = { lulus: 0, tidak_lulus: 0, review: 0, total: rows.rowCount ?? 0 };
+  // Pratinjau TIDAK memanggil AI (izinkanAI:false) — ia cuma memanfaatkan
+  // relasi yang sudah tersimpan, jadi pratinjau tetap gratis.
+  const syarat = syaratSkill(rules).map((x) => canon(x, aliases));
+  const milik = [...new Set(rows.rows.flatMap((row) =>
+    ((row.data?.skills ?? []) as unknown[]).map((x) => canon(String(x), aliases))))];
+  const relasi = syarat.length > 0
+    ? await relasiUntuk(systemPool, syarat, milik, { izinkanAI: false }).catch(() => ({ peta: {}, usage: null }))
+    : { peta: {}, usage: null };
   for (const row of rows.rows) {
     // Nilai turunan dihitung ulang dengan konfigurasi pengalaman yang berlaku
     // sekarang, bukan angka basi dari saat ekstraksi.
     const derived = deriveUlang(j, row.data);
-    const ev = evaluate(row.data, derived, rules, { aliases, flags: flagsForEval(row.data, row.flags ?? []) });
+    const ev = evaluate(row.data, derived, rules, { aliases, flags: flagsForEval(row.data, row.flags ?? []), relasi: relasi.peta });
     out[ev.status === 'lulus' ? 'lulus' : ev.status === 'tidak_lulus' ? 'tidak_lulus' : 'review']++;
   }
   return out;
@@ -231,7 +241,9 @@ api.put('/jobs/:id/aliases', h(async (req, _res, user, c) => {
   return { items: b.items.length };
 }));
 
-/** Evaluasi ulang SEMUA kandidat dari ekstraksi tersimpan — TANPA AI. */
+/** Evaluasi ulang SEMUA kandidat dari ekstraksi tersimpan. AI hanya dipanggil
+ *  untuk relasi keahlian yang belum diketahui tabel statis dan belum tersimpan;
+ *  hasilnya disimpan, jadi evaluasi ulang berikutnya kembali bebas AI. */
 api.post('/jobs/:id/re-evaluate', h(async (req, _res, user, c) => {
   const j = await ownJob(c, req.params.id);
   const crit = await activeCriteria(c, j.id);
@@ -242,12 +254,37 @@ api.post('/jobs/:id/re-evaluate', h(async (req, _res, user, c) => {
     `SELECT DISTINCT ON (e.candidate_id) e.candidate_id, e.id AS extraction_id, e.data, e.flags
      FROM public.extractions e JOIN public.candidates cd ON cd.id=e.candidate_id
      WHERE cd.job_id=$1 ORDER BY e.candidate_id, e.created_at DESC`, [j.id]);
+  // Relasi keahlian yang tidak dikenal tabel statis ditanyakan AI SEKALI untuk
+  // semua kandidat sebelum evaluasi; jawabannya tersimpan, jadi pemanggilan
+  // ulang berikutnya tidak berbiaya. Kegagalan AI hanya berarti relasi kosong.
+  const syarat = syaratSkill(crit.rules).map((x) => canon(x, aliases));
+  const milik = [...new Set(rows.rows.flatMap((row) =>
+    ((row.data?.skills ?? []) as unknown[]).map((x) => canon(String(x), aliases))))];
+  const relasi = syarat.length > 0
+    ? await relasiUntuk(systemPool, syarat, milik, { izinkanAI: true }).catch(() => ({ peta: {}, usage: null }))
+    : { peta: {}, usage: null };
+  if (relasi.usage) {
+    // Catat biaya SEKALI per panggilan (bukan per kandidat). batch_id wajib di
+    // ai_usage, jadi pakai batch dari kandidat pertama yang terlibat.
+    const first = rows.rows[0]?.candidate_id
+      ? await systemPool.query('SELECT batch_id FROM public.candidates WHERE id=$1', [rows.rows[0].candidate_id])
+      : null;
+    const batchId: string | undefined = first?.rows[0]?.batch_id;
+    if (batchId) {
+      await systemPool.query(
+        `INSERT INTO public.ai_usage(batch_id,candidate_id,model,route,tokens_in,tokens_out,reasoning_tokens,cost_usd,attempt)
+         VALUES($1,$2,$3,'text',$4,$5,$6,$7,1)`,
+        [batchId, null, relasi.usage.model, relasi.usage.tokens_in, relasi.usage.tokens_out,
+          relasi.usage.reasoning_tokens, relasi.usage.cost_usd],
+      ).catch(() => {});
+    }
+  }
   let n = 0;
   for (const row of rows.rows) {
     // Hitung ulang turunan dengan konfigurasi pengalaman yang berlaku sekarang,
     // lalu simpan hasil segarnya supaya angka di halaman kandidat ikut berubah.
     const derived = deriveUlang(j, row.data);
-    const ev = evaluate(row.data, derived, rules, { aliases, flags: flagsForEval(row.data, row.flags ?? []) });
+    const ev = evaluate(row.data, derived, rules, { aliases, flags: flagsForEval(row.data, row.flags ?? []), relasi: relasi.peta });
     const summary = ringkasAlasan(ev);
     await c.query('UPDATE public.extractions SET derived=$2 WHERE id=$1',
       [row.extraction_id, JSON.stringify(derived)]);
@@ -263,7 +300,7 @@ api.post('/jobs/:id/re-evaluate', h(async (req, _res, user, c) => {
     n++;
   }
   await auditTx(c, user.id, 'criteria.re_evaluate', 'criteria_set', crit.set.id, { kandidat: n, version: crit.set.version });
-  return { kandidat_dievaluasi: n, version: crit.set.version, ai_calls: 0 };
+  return { kandidat_dievaluasi: n, version: crit.set.version, ai_calls: relasi.usage ? 1 : 0 };
 }));
 
 // ===================================================================

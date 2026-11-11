@@ -127,12 +127,28 @@ export async function callAI(opts: {
     messages.push({ role: 'user', content: `${userText('text')}${opts.text ?? ''}\n===== AKHIR CV =====\nKeluarkan HANYA JSON.` });
   }
 
+  return postChat(messages, model, opts.maxTokens ?? 8192, opts.timeoutMs, route);
+}
+
+/**
+ * Satu panggilan chat ke proxy AI. Dipakai jalur CV (`callAI`) maupun jalur
+ * non-CV seperti penilaian relasi keahlian (`callAIText`), supaya aturan probe
+ * (stream:false, response_format json_object, temperature 0, parsing usage)
+ * hanya hidup di satu tempat.
+ */
+async function postChat(
+  messages: ChatMessage[],
+  model: string,
+  maxTokens: number,
+  timeoutMs: number | undefined,
+  route: 'text' | 'multimodal',
+): Promise<AICallResult> {
   const body = {
     model,
     stream: false,                                  // WAJIB (lihat temuan probe)
     response_format: { type: 'json_object' },
     temperature: 0,
-    max_tokens: opts.maxTokens ?? 8192,
+    max_tokens: maxTokens,
     messages,
   };
 
@@ -144,7 +160,7 @@ export async function callAI(opts: {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(opts.timeoutMs ?? config.AI_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs ?? config.AI_TIMEOUT_MS),
   });
 
   if (!res.ok) {
@@ -181,4 +197,24 @@ export async function extractJSON(opts: Parameters<typeof callAI>[0]): Promise<{
   if (forbidden.length) throw new Error(`AI mengirim field terhitung (dilarang): ${forbidden.join(', ')}`);
   const data = parseExtraction(r.content);
   return { data, content: r.content, usage: r.usage };
+}
+
+/**
+ * Panggilan AI untuk pekerjaan NON-CV, misalnya menilai apakah satu keahlian
+ * mencakup keahlian lain. Pemanggil yang menyusun prompt dan memeriksa isi
+ * balasannya; fungsi ini hanya mengurus transport dan pencatatan biaya.
+ */
+export async function callAIText(opts: {
+  system: string;
+  user: string;
+  model?: string;
+  maxTokens?: number;
+  timeoutMs?: number;
+}): Promise<AICallResult> {
+  if (!config.AI_API_KEY) throw new Error('AI_API_KEY kosong');
+  const messages: ChatMessage[] = [
+    { role: 'system', content: opts.system },
+    { role: 'user', content: opts.user },
+  ];
+  return postChat(messages, opts.model ?? config.AI_MODEL_FAST, opts.maxTokens ?? 1024, opts.timeoutMs, 'text');
 }

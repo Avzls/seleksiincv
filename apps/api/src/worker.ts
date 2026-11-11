@@ -5,8 +5,9 @@ import { boss, QUEUE, startBoss, stopBoss, publish, type ExtractJob } from './qu
 import { systemPool } from './db.ts';
 import { one, all, batchCost, pauseBatch, cleanupTemp, runRetention, getSetting, diskUsage } from './system.ts';
 import { runPipeline, failReasonUI } from './pipeline.ts';
-import { evaluate, ringkasAlasan, flagsForEval, type Rule, type ExperienceConfig, type BatchMode } from '@seleksiin/shared';
+import { evaluate, ringkasAlasan, flagsForEval, canon, type Rule, type ExperienceConfig, type BatchMode } from '@seleksiin/shared';
 import type { AIUsage, CustomFieldSpec } from './ai.ts';
+import { relasiUntuk, syaratSkill } from './skill-ai.ts';
 
 /**
  * WORKER (proses PM2 terpisah, kode sama dengan API).
@@ -195,9 +196,23 @@ async function processOne(data: ExtractJob): Promise<'done' | 'defer' | 'skip'> 
     }
 
     const ex = pipe.result;
+    // Relasi keahlian yang tidak dikenal tabel statis ditanyakan ke AI di sini,
+    // SEKALI per pasangan (jawaban disimpan di public.skill_relasi). AI gagal
+    // tidak boleh menggagalkan apa pun: relasi kosong = perilaku lama.
+    const syarat = crit ? syaratSkill(crit.rules).map((x) => canon(x, aliases)) : [];
+    const relasi = crit && syarat.length > 0
+      ? await relasiUntuk(
+          systemPool,
+          syarat,
+          (ex.data.skills ?? []).map((x) => canon(x, aliases)),
+          { izinkanAI: true },
+        ).catch(() => ({ peta: {}, usage: null as AIUsage | null }))
+      : { peta: {}, usage: null as AIUsage | null };
+    if (relasi.usage) await saveUsages(batch_id, candidate_id, [relasi.usage], 1).catch(() => {});
+    const ctx = { aliases, flags: flagsForEval(ex.data, ex.flags), relasi: relasi.peta };
     const ev = crit
-      ? evaluate(ex.data, ex.derived, crit.rules, { aliases, flags: flagsForEval(ex.data, ex.flags) })
-      : evaluate(ex.data, ex.derived, [], { aliases, flags: flagsForEval(ex.data, ex.flags) });
+      ? evaluate(ex.data, ex.derived, crit.rules, ctx)
+      : evaluate(ex.data, ex.derived, [], ctx);
     const summary = ringkasAlasan(ev);
     const name = ex.data.nama ?? null;
 

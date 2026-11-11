@@ -1,11 +1,16 @@
 import type { Extraction, Derived, Rule, Evaluation, RuleResult } from './schema.ts';
 import { EDU_ORDER, BAHASA_LEVEL, canon, normalize, FIELD_BY_KEY, labelOf } from './catalog.ts';
-import { cekSkill, lulusSkill } from './skills.ts';
+import { cekSkillRelasi, lulusSkill, type PetaRelasi } from './skills.ts';
 
 export interface EvaluateContext {
   aliases?: Record<string, string>;
   /** Flag konsistensi dari ekstraksi: tidak membuang data, tapi memaksa Review. */
   flags?: string[];
+  /**
+   * Relasi keahlian hasil penilaian AI, hanya untuk pasangan yang tidak diketahui
+   * tabel statis. Boleh kosong; tanpa itu penilaian berjalan seperti biasa.
+   */
+  relasi?: PetaRelasi;
 }
 
 interface Detail {
@@ -49,7 +54,7 @@ function getField(field: string, ex: Extraction, d: Derived, aliases: Record<str
   }
 }
 
-function evaluateOne(rule: Rule, ex: Extraction, d: Derived, aliases: Record<string, string>): Detail {
+function evaluateOne(rule: Rule, ex: Extraction, d: Derived, aliases: Record<string, string>, relasi?: PetaRelasi): Detail {
   const base: Detail = { rule_id: rule.id ?? null, field: rule.field, result: 'unknown', note: '' };
   const raw = getField(rule.field, ex, d, aliases);
   const def = FIELD_BY_KEY[rule.field];
@@ -122,18 +127,20 @@ function evaluateOne(rule: Rule, ex: Extraction, d: Derived, aliases: Record<str
       // skills.ts, statis dan bisa dibaca manusia, supaya keputusan tetap
       // deterministik. Yang tidak tertulis dan tidak bisa disimpulkan tetap
       // diserahkan ke pemeriksaan manusia, bukan langsung digagalkan.
-      const hasil = wanted.map((w) => cekSkill(w, have));
+      const hasil = wanted.map((w) => cekSkillRelasi(w, have, relasi));
       const lulus = hasil.map((h) => lulusSkill(h.status));
       const dekat = syarat.filter((_, i) => hasil[i].status === 'dekat');
+      const ragu = syarat.filter((_, i) => hasil[i].status === 'ragu');
       const kosong = syarat.filter((_, i) => hasil[i].status === 'tidak');
       const jumlah = lulus.filter(Boolean).length;
       let result: RuleResult;
       if (rule.op === 'has_all') {
         // Semua terpenuhi -> lulus. Ada yang benar-benar tidak ada dasarnya ->
-        // gagal. Sisanya (hanya "dekat") bukan bukti gagal, jadi unknown.
+        // gagal. Sisanya (hanya "dekat" atau "ragu") bukan bukti gagal, jadi
+        // unknown supaya manusia yang memutuskan.
         result = jumlah === wanted.length ? 'pass' : kosong.length > 0 ? 'fail' : 'unknown';
       } else {
-        result = jumlah > 0 ? 'pass' : dekat.length > 0 ? 'unknown' : 'fail';
+        result = jumlah > 0 ? 'pass' : dekat.length > 0 || ragu.length > 0 ? 'unknown' : 'fail';
       }
       // Catatan memakai istilah yang persis diketik HRD ("Mysql" jangan
       // berubah jadi "sql") dan menyebut ALASAN setiap keputusan.
@@ -143,7 +150,11 @@ function evaluateOne(rule: Rule, ex: Extraction, d: Derived, aliases: Record<str
         const h = hasil[i];
         if (h.status === 'tersirat') rinci.push(`${s} dianggap terpenuhi karena kandidat menguasai ${h.lewat}.`);
         else if (h.status === 'dasar') rinci.push(`${s} termasuk keahlian dasar yang sudah pasti dikuasai pemegang ${h.lewat}.`);
+        else if (h.status === 'ai') rinci.push(`${s} dianggap terpenuhi karena penilaian AI menyatakan ${h.lewat} mencakupnya.`);
         else if (h.status === 'dekat') rinci.push(`${s} tidak tertulis, tapi kandidat punya ${h.lewat} - perlu dicek manual.`);
+        else if (h.status === 'ragu') rinci.push(h.lewat
+          ? `${s} belum pasti: penilaian AI menyatakan ${h.lewat} belum tentu mencakupnya - perlu dicek manual.`
+          : `${s} tidak tertulis di CV dan di luar pengetahuan dasar sistem - perlu dicek manual.`);
       });
       const parts = [`Ditemukan ${jumlah}/${wanted.length}: ${ketemu.join(', ') || '-'} (dicari ${syarat.join(', ')}).`];
       if (rinci.length) parts.push(rinci.join(' '));
@@ -180,7 +191,7 @@ function evaluateOne(rule: Rule, ex: Extraction, d: Derived, aliases: Record<str
  */
 export function evaluate(ex: Extraction, d: Derived, rules: Rule[], ctx: EvaluateContext = {}): Evaluation {
   const aliases = ctx.aliases ?? {};
-  const details: Detail[] = rules.map((r) => evaluateOne(r, ex, d, aliases));
+  const details: Detail[] = rules.map((r) => evaluateOne(r, ex, d, aliases, ctx.relasi));
   let score = 0;
   let requiredFail = false;
   let requiredUnknown = false;

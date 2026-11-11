@@ -95,6 +95,10 @@ export type StatusSkill =
   | 'dasar'
   /** Tidak tertulis, tapi kandidat punya keahlian lain di ranah yang sama. */
   | 'dekat'
+  /** Tidak tertulis dan tabel statis tidak tahu; dinilai AI mencakup. */
+  | 'ai'
+  /** Sudah ditanyakan dan dinilai AI tidak mencakup: serahkan ke manusia. */
+  | 'ragu'
   /** Tidak ada dasarnya sama sekali. */
   | 'tidak';
 
@@ -134,7 +138,13 @@ export function cekSkill(syarat: string, milik: string[]): HasilSkill {
   if (milik.some((m) => cocok(m, syarat))) return { status: 'langsung' };
 
   const turunan = [...tutupSkill(milik)].find((p) => cocok(p, syarat) && !milik.includes(p));
-  if (turunan) return { status: 'tersirat', lewat: turunan };
+  if (turunan) {
+    // `lewat` harus menyebut keahlian yang benar-benar TERTULIS di CV, bukan
+    // turunannya: catatan berbunyi "kandidat menguasai <lewat>", jadi menyebut
+    // 'php' padahal CV hanya menulis 'laravel' akan terdengar salah.
+    const sumber = milik.find((m) => tutupSkill([m]).has(turunan));
+    return { status: 'tersirat', lewat: sumber ?? turunan };
+  }
 
   const fakta = SKILL_FAKTA[syarat];
   if (fakta) {
@@ -154,5 +164,65 @@ export function cekSkill(syarat: string, milik: string[]): HasilSkill {
 }
 
 export function lulusSkill(s: StatusSkill): boolean {
-  return s === 'langsung' || s === 'tersirat' || s === 'dasar';
+  return s === 'langsung' || s === 'tersirat' || s === 'dasar' || s === 'ai';
+}
+
+// ---------------------------------------------------------------------------
+// Relasi yang TIDAK diketahui tabel statis (dinilai AI sekali, lalu disimpan)
+// ---------------------------------------------------------------------------
+
+/** Hasil satu penilaian: apakah `syarat` dikuasai orang yang punya `milik`. */
+export interface RelasiSkill {
+  mencakup: boolean;
+  alasan?: string | null;
+  model?: string | null;
+}
+
+/** Peta relasi; kuncinya dibuat oleh `kunciRelasi()`. */
+export type PetaRelasi = Record<string, RelasiSkill>;
+
+export function kunciRelasi(syarat: string, milik: string): string {
+  return `${syarat}|${milik}`;
+}
+
+/**
+ * Pasangan (syarat, milik) yang belum bisa diputuskan tabel statis dan belum
+ * cocok apa adanya. Hanya pasangan inilah yang boleh ditanyakan ke AI; sisanya
+ * sudah pasti dan tidak perlu biaya.
+ */
+export function pasanganRagu(syarat: string[], milik: string[]): Array<[string, string]> {
+  const hasil: Array<[string, string]> = [];
+  for (const s of syarat) {
+    if (SKILL_FAKTA[s]) continue;                     // tabel statis sudah tahu
+    if (milik.some((m) => cocok(m, s))) continue;     // sudah cocok apa adanya
+    for (const m of milik) {
+      if (!m || m === s) continue;
+      hasil.push([s, m]);
+    }
+  }
+  return hasil;
+}
+
+/**
+ * Seperti `cekSkill`, tetapi menambah dua jalan terakhir: relasi hasil penilaian
+ * AI, dan pengaman terakhir untuk syarat di luar pengetahuan tabel statis.
+ * AI hanya bisa MENOLONG - kalau ia menilai tidak mencakup (atau belum bisa
+ * ditanya), statusnya `ragu` (masuk pemeriksaan manusia), bukan gagal.
+ */
+export function cekSkillRelasi(syarat: string, milik: string[], relasi?: PetaRelasi): HasilSkill {
+  const dasar = cekSkill(syarat, milik);
+  if (dasar.status !== 'tidak' || !relasi) return dasar;
+  let dijawab: string | null = null;
+  for (const m of milik) {
+    const r = relasi[kunciRelasi(syarat, m)];
+    if (!r) continue;
+    if (r.mencakup) return { status: 'ai', lewat: m };
+    if (!dijawab) dijawab = m;
+  }
+  if (dijawab) return { status: 'ragu', lewat: dijawab };
+  // Syarat di luar pengetahuan tabel statis dan tidak cocok apa adanya: tanpa
+  // jawaban AI pun jangan digagalkan. Tidak ditemukannya teks bukan bukti
+  // ketidakmampuan - jalannya pemeriksaan manusia.
+  if (!SKILL_FAKTA[syarat] && milik.length > 0) return { status: 'ragu' };
+  return dasar;
 }
