@@ -47,7 +47,18 @@ log "Paket dasar"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq curl ca-certificates gnupg git poppler-utils \
-  postgresql postgresql-contrib python3 build-essential ufw certbot
+  postgresql postgresql-contrib python3 python3-pip python3-pil \
+  build-essential ufw certbot
+
+# PyMuPDF tidak punya paket apt di Ubuntu 24.04, jadi dipasang lewat pip.
+# Tanpa ini `apps/api/src/render_pages.py` gagal dan setiap CV desain berakhir
+# "Gagal Baca" walau berkasnya sehat.
+log "PyMuPDF (render halaman PDF)"
+python3 -m pip install --break-system-packages -q --disable-pip-version-check pymupdf || warn "PyMuPDF gagal dipasang — CV pindaian/desain akan Gagal Baca"
+python3 - <<'PY' || warn "Pemeriksaan PyMuPDF/Pillow tidak lulus"
+import fitz, PIL
+print(f"    PyMuPDF {fitz.version[1]}, Pillow {PIL.__version__}")
+PY
 
 log "Web server: ${WEB_SERVER}"
 if [[ "$WEB_SERVER" == "apache" ]]; then

@@ -89,7 +89,11 @@ dengan event `batch.progress`, `batch.paused`, `candidate.done`, `batch.done`.
 - **pnpm** (`corepack enable`)
 - **PostgreSQL 14+** — di Windows bisa memakai binary embedded yang sudah
   disertakan (`pnpm pg:start`), di server memakai paket sistem
-- **Python 3** — hanya untuk membuat dataset uji Fase 0
+- **Python 3** — dipakai dua hal: membaca CV pindaian/desain (`render_pages.py`)
+  dan membuat dataset uji Fase 0
+- **PyMuPDF + Pillow** (`python3 -m pip install --break-system-packages pymupdf`,
+  Pillow dari `python3-pil`) — **wajib**, kalau tidak ada setiap CV yang butuh
+  jalur gambar berakhir *Gagal Baca*. `deploy/provision.sh` sudah memasangnya.
 - **pdftotext** (poppler-utils) — jalur OCR teks PDF
 - Kunci API untuk endpoint AI yang kompatibel OpenAI
 
@@ -338,6 +342,10 @@ Jalur pembacaan: teks PDF diambil `pdftotext` lebih dulu; kalau hasilnya terlalu
 sedikit, terlalu banyak karakter aneh, atau tampak dua kolom, halamannya
 dirender jadi gambar dan AI membacanya secara visual. AI **hanya** membaca;
 semua hitungan dikerjakan kode.
+
+Di server baru, penyebab paling sering sebuah CV berakhir **Gagal Baca** adalah
+**PyMuPDF/Pillow belum terpasang** — jalur gambar tidak bisa berjalan sama sekali
+(lihat **Kebutuhan**).
 
 Kegagalan tidak lagi mudah terjadi karena dua hal:
 
