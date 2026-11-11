@@ -7,9 +7,9 @@ export const metadata: Metadata = {
   title: { absolute: 'Seleksiin — CV dibuat untuk manusia, dibaca mesin' },
   description:
     'Seleksiin mengubah tiap CV jadi data terstruktur yang bisa diaudit: hemat token 84–94%, hasil per CV, dan setiap keputusan menyimpan buktinya.',
-  alternates: { canonical: '/landing' },
+  alternates: { canonical: '/' },
   openGraph: {
-    url: '/landing',
+    url: '/',
     title: 'Seleksiin — CV dibuat untuk manusia, dibaca mesin',
     images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Seleksiin' }],
     description:

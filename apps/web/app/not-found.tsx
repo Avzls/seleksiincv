@@ -18,7 +18,7 @@ export default function NotFound() {
           Alamat yang dibuka tidak ada, atau lowongan yang dicari sudah dihapus.
         </p>
         <Link
-          href="/"
+          href="/dashboard"
           className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl bg-primary text-sm font-medium text-white shadow-card transition-colors hover:bg-primary-hover"
         >
           Kembali ke dashboard

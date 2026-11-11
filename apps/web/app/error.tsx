@@ -54,7 +54,7 @@ export default function ErrorPage({
           Coba lagi
         </button>
         <a
-          href="/"
+          href="/dashboard"
           className="mt-2 inline-flex h-11 w-full items-center justify-center rounded-xl border border-line bg-white text-sm font-medium text-ink shadow-card transition-colors hover:bg-surface"
         >
           Kembali ke dashboard

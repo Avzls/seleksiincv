@@ -90,7 +90,7 @@ async function main() {
   check('Rewrite proxy web -> API', webHealth.status === 200, `${WEB}/api/v1/health`);
 
   const page = await fetch(WEB, { redirect: 'manual' });
-  check('Dashboard web merespons', page.status === 200, `status=${page.status}`);
+  check('Halaman root (landing) merespons', page.status === 200, `status=${page.status}`);
 
   await call('/auth/login', { method: 'POST', body: JSON.stringify({}) });
   const me = await call<{ id: string; email: string; role: string }>('/me');

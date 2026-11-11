@@ -245,7 +245,7 @@ export default function JobPage() {
           <XCircle className="mx-auto size-10 text-danger" />
           <h1 className="mt-4 text-lg font-semibold">Lowongan tidak dapat dibuka</h1>
           <p className="mt-1 text-sm text-muted">{error}</p>
-          <Link href="/" className="mt-5 inline-block">
+          <Link href="/dashboard" className="mt-5 inline-block">
             <Button variant="secondary">Kembali ke daftar</Button>
           </Link>
         </Card>
@@ -269,7 +269,7 @@ export default function JobPage() {
   return (
     <Shell>
       <Link
-        href="/"
+        href="/dashboard"
         className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-primary"
       >
         <ArrowLeft className="size-4" />

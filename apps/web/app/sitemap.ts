@@ -8,7 +8,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const sekarang = new Date();
 
   return [
-    { url: `${alamat}/landing`, lastModified: sekarang, changeFrequency: 'monthly', priority: 1 },
-    { url: `${alamat}/`, lastModified: sekarang, changeFrequency: 'monthly', priority: 0.6 },
+    { url: alamat, lastModified: sekarang, changeFrequency: 'monthly', priority: 1 },
   ];
 }

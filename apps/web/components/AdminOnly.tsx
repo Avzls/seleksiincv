@@ -30,7 +30,7 @@ export function AdminOnly() {
         halaman ini.
       </p>
       <Link
-        href="/"
+        href="/dashboard"
         className="mt-5 inline-flex h-10 items-center rounded-xl border border-line bg-white px-4 text-sm font-medium text-ink shadow-card transition-colors hover:bg-surface"
       >
         Kembali ke dashboard

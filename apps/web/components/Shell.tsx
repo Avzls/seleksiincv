@@ -126,7 +126,7 @@ export function Shell({
           className="mx-auto flex h-14 w-full items-center gap-4 px-4 sm:px-6 md:h-16"
           style={{ maxWidth: max }}
         >
-          <Link href="/" className="flex items-center gap-2 md:gap-2.5">
+          <Link href="/dashboard" className="flex items-center gap-2 md:gap-2.5">
             <Logo className="size-8 md:size-9" />
             <span className="text-[17px] font-semibold tracking-tight text-ink md:text-lg">
               Seleksiin
@@ -134,7 +134,7 @@ export function Shell({
           </Link>
 
           <nav className="ml-6 hidden items-center gap-1 md:flex">
-            <NavLink href="/" active={pathname === '/'} icon={<LayoutDashboard className="size-4" />}>
+            <NavLink href="/dashboard" active={pathname === '/dashboard'} icon={<LayoutDashboard className="size-4" />}>
               Lowongan
             </NavLink>
             {isAdmin ? (

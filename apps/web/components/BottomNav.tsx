@@ -53,7 +53,7 @@ export function BottomNav({
     return () => window.removeEventListener('keydown', esc);
   }, [akun]);
 
-  const diBeranda = pathname === '/' || pathname.startsWith('/jobs');
+  const diBeranda = pathname === '/dashboard' || pathname.startsWith('/jobs');
   const diAdmin = pathname.startsWith('/admin');
 
   return (
@@ -69,7 +69,7 @@ export function BottomNav({
         />
         <div className="relative flex w-full max-w-sm items-stretch gap-1 rounded-2xl border border-line/80 bg-white/90 p-1.5 shadow-float backdrop-blur-xl">
           <Item
-            href="/"
+            href="/dashboard"
             active={diBeranda}
             icon={<Home className="size-[19px]" strokeWidth={diBeranda ? 2.4 : 2} />}
             label="Beranda"

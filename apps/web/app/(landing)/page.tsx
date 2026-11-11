@@ -405,10 +405,10 @@ export default function LandingPage() {
             <a className="lp-signin" href="/login">
               Masuk
             </a>
-            <a className="lp-trial" href="/">
+            <a className="lp-trial" href="/dashboard">
               Coba gratis
             </a>
-            <a className="lp-demo" href="/">
+            <a className="lp-demo" href="/dashboard">
               Minta demo
             </a>
           </div>
@@ -429,7 +429,7 @@ export default function LandingPage() {
               Seleksiin membaca tiap CV lalu mengubahnya jadi data terstruktur
               yang bisa diaudit — tanpa mengubah sepeser pun yang dilihat HRD.
             </p>
-            <a className="lp-cta" href="/">
+            <a className="lp-cta" href="/dashboard">
               Coba Seleksiin
             </a>
           </div>
