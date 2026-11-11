@@ -30,8 +30,6 @@
   --lp-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 
   position: relative;
-  height: 100svh;
-  overflow: hidden;
   background: var(--lp-bg);
   color: var(--lp-ink);
   font-family: var(--lp-sans);
@@ -46,9 +44,9 @@
   box-sizing: border-box;
 }
 
-.lp-stage {
-  position: absolute;
-  inset: 0;
+.lp-root .lp-stage {
+  position: relative;
+  height: 100svh;
   overflow: hidden;
 }
 
