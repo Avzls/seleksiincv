@@ -1,5 +1,6 @@
 import type { Extraction, Derived, Rule, Evaluation, RuleResult } from './schema.ts';
 import { EDU_ORDER, BAHASA_LEVEL, canon, normalize, FIELD_BY_KEY, labelOf } from './catalog.ts';
+import { cekSkill, lulusSkill } from './skills.ts';
 
 export interface EvaluateContext {
   aliases?: Record<string, string>;
@@ -115,21 +116,43 @@ function evaluateOne(rule: Rule, ex: Extraction, d: Derived, aliases: Record<str
       const wanted = syarat.map((x) => canon(x, aliases));
       const have = asList(raw).map((x) => canon(x, aliases));
       if (wanted.length === 0) return { ...base, note: 'Daftar syarat kosong.' };
-      const hits = wanted.filter((w) => have.some((h) => h === w || h.includes(w) || w.includes(h)));
-      const ok = rule.op === 'has_all' ? hits.length === wanted.length : hits.length > 0;
-      // Yang salah tampil adalah nilai hasil `canon()`, yang bisa berbeda dari
-      // tulisan HRD ("Mysql" jadi "sql"). Petakan balik lewat indeks supaya
-      // catatan memakai istilah yang persis diketik HRD.
-      const ketemu = syarat.filter((_, i) => hits.includes(wanted[i]));
-      // Sebutkan yang DICARI, bukan cuma yang ketemu. Tanpa itu HRD membaca
-      // "Ditemukan 0/2: —" dan tidak tahu syarat apa yang tidak terpenuhi.
-      // Saat gagal, sebutkan juga yang DIMILIKI kandidat: pertanyaan berikutnya
-      // selalu "lha di CV-nya ada PHP kok", padahal yang diminta framework/Laravel.
-      const punya = asList(raw);
-      const daftarPunya = punya.slice(0, 10).join(', ') + (punya.length > 10 ? ', …' : '');
-      const note = `Ditemukan ${hits.length}/${wanted.length}: ${ketemu.join(', ') || '—'} (dicari ${syarat.join(', ')}).`;
-      return { ...base, result: ok ? 'pass' : 'fail',
-        note: ok ? note : `${note} Kandidat punya: ${daftarPunya || '—'}.` };
+      // Keahlian TIDAK dibandingkan sebagai teks semata. Framework menutup
+      // bahasa induknya (Laravel -> PHP), dan pemegang keahlian tingkat lanjut
+      // sudah tentu menguasai yang tingkat dasar (Rust -> SQL). Aturannya ada di
+      // skills.ts, statis dan bisa dibaca manusia, supaya keputusan tetap
+      // deterministik. Yang tidak tertulis dan tidak bisa disimpulkan tetap
+      // diserahkan ke pemeriksaan manusia, bukan langsung digagalkan.
+      const hasil = wanted.map((w) => cekSkill(w, have));
+      const lulus = hasil.map((h) => lulusSkill(h.status));
+      const dekat = syarat.filter((_, i) => hasil[i].status === 'dekat');
+      const kosong = syarat.filter((_, i) => hasil[i].status === 'tidak');
+      const jumlah = lulus.filter(Boolean).length;
+      let result: RuleResult;
+      if (rule.op === 'has_all') {
+        // Semua terpenuhi -> lulus. Ada yang benar-benar tidak ada dasarnya ->
+        // gagal. Sisanya (hanya "dekat") bukan bukti gagal, jadi unknown.
+        result = jumlah === wanted.length ? 'pass' : kosong.length > 0 ? 'fail' : 'unknown';
+      } else {
+        result = jumlah > 0 ? 'pass' : dekat.length > 0 ? 'unknown' : 'fail';
+      }
+      // Catatan memakai istilah yang persis diketik HRD ("Mysql" jangan
+      // berubah jadi "sql") dan menyebut ALASAN setiap keputusan.
+      const ketemu = syarat.filter((_, i) => lulus[i]);
+      const rinci: string[] = [];
+      syarat.forEach((s, i) => {
+        const h = hasil[i];
+        if (h.status === 'tersirat') rinci.push(`${s} dianggap terpenuhi karena kandidat menguasai ${h.lewat}.`);
+        else if (h.status === 'dasar') rinci.push(`${s} termasuk keahlian dasar yang sudah pasti dikuasai pemegang ${h.lewat}.`);
+        else if (h.status === 'dekat') rinci.push(`${s} tidak tertulis, tapi kandidat punya ${h.lewat} - perlu dicek manual.`);
+      });
+      const parts = [`Ditemukan ${jumlah}/${wanted.length}: ${ketemu.join(', ') || '-'} (dicari ${syarat.join(', ')}).`];
+      if (rinci.length) parts.push(rinci.join(' '));
+      if (jumlah === 0) {
+        const punya = asList(raw);
+        const daftarPunya = punya.slice(0, 10).join(', ') + (punya.length > 10 ? ', ...' : '');
+        parts.push(`Kandidat punya: ${daftarPunya || '-'}.`);
+      }
+      return { ...base, result, note: parts.join(' ') };
     }
     case 'has_level_gte': {
       const wantName = normalize(asList(value)[0] ?? value);
