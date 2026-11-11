@@ -133,34 +133,21 @@
   color: var(--lp-ink);
 }
 
-.lp-trial,
-.lp-demo {
+.lp-trial {
   display: inline-flex;
   align-items: center;
   height: 32px;
   padding: 0 17px;
   border-radius: 999px;
+  background: var(--lp-hot);
+  color: #fff;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-.lp-trial {
-  border: 1px solid #c4c9cf;
-  background: rgba(255, 255, 255, 0.35);
-  color: var(--lp-ink);
+  transition: background 0.2s ease;
 }
 
 .lp-trial:hover {
-  background: rgba(255, 255, 255, 0.75);
-}
-
-.lp-demo {
-  background: var(--lp-hot);
-  color: #fff;
-}
-
-.lp-demo:hover {
   background: var(--lp-hot-hover);
 }
 
@@ -857,8 +844,7 @@
   }
 
   .lp-links,
-  .lp-signin,
-  .lp-trial {
+  .lp-signin {
     display: none;
   }
 
@@ -866,7 +852,7 @@
     font-size: 20px;
   }
 
-  .lp-demo {
+  .lp-trial {
     height: 30px;
     padding: 0 13px;
     font-size: 12px;

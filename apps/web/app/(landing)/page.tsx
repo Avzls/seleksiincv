@@ -379,37 +379,9 @@ export default function LandingPage() {
             <span className="lp-brand">Seleksiin</span>
           </a>
 
-          <nav className="lp-links" aria-label="Navigasi utama">
-            <span className="lp-link">
-              Produk
-              <svg className="lp-chev" viewBox="0 0 8 5" fill="none" aria-hidden="true">
-                <path d="M1 1l3 3 3-3" stroke="currentColor" strokeWidth="1.2" />
-              </svg>
-            </span>
-            <span className="lp-link">
-              Cara kerja
-              <svg className="lp-chev" viewBox="0 0 8 5" fill="none" aria-hidden="true">
-                <path d="M1 1l3 3 3-3" stroke="currentColor" strokeWidth="1.2" />
-              </svg>
-            </span>
-            <span className="lp-link">
-              Kriteria
-              <svg className="lp-chev" viewBox="0 0 8 5" fill="none" aria-hidden="true">
-                <path d="M1 1l3 3 3-3" stroke="currentColor" strokeWidth="1.2" />
-              </svg>
-            </span>
-            <span className="lp-link">Harga</span>
-          </nav>
-
           <div className="lp-nav-right">
-            <a className="lp-signin" href="/login">
-              Masuk
-            </a>
-            <a className="lp-trial" href="/dashboard">
-              Coba gratis
-            </a>
-            <a className="lp-demo" href="/dashboard">
-              Minta demo
+            <a className="lp-trial" href="/login">
+              Login
             </a>
           </div>
         </header>
