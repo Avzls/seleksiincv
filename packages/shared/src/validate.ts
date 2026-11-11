@@ -55,13 +55,25 @@ export function checkConsistency(ex: Extraction): string[] {
       if (a > new Date().getFullYear() * 12 + 12) flags.push(`Tanggal mulai di masa depan: ${p.mulai}.`);
     }
   }
-  // Lulus sebelum mulai kerja (heuristik kasar, hanya bila keduanya ada).
+  // Mulai bekerja SEBELUM lulus bukan kejanggalan. Kerja sambil kuliah, magang,
+  // kuliah sambil bekerja, atau menempuh studi yang tertunda semua hal biasa —
+  // dan aturan lama (`minMulai < maxLulus - 1`) menandai semuanya "Belum jelas",
+  // sehingga CV yang sehat pun terlihat bermasalah. Yang benar-benar perlu
+  // diperiksa hanya dua hal: usia yang mustahil saat mulai bekerja, dan selisih
+  // yang terlalu besar untuk dijelaskan oleh kerja sambil kuliah (kemungkinan
+  // tahun salah baca). Bila tanggal lahir tidak ada, usia tidak bisa dinilai.
   const lulus = (ex.pendidikan ?? []).map((p) => p.tahun_lulus).filter((x): x is number => x != null);
   const mulai = (ex.pengalaman ?? []).map((p) => /^(\d{4})/.exec(p.mulai ?? '')?.[1]).filter(Boolean).map(Number);
   if (lulus.length && mulai.length) {
     const maxLulus = Math.max(...lulus);
     const minMulai = Math.min(...mulai);
-    if (minMulai < maxLulus - 1) flags.push(`Mulai bekerja (${minMulai}) jauh sebelum lulus (${maxLulus}).`);
+    const lahir = Number(/^(\d{4})/.exec(ex.tanggal_lahir ?? '')?.[1] ?? 0);
+    const USIA_KERJA_WAJAR = 15;
+    if (lahir && minMulai - lahir < USIA_KERJA_WAJAR) {
+      flags.push(`Mulai bekerja (${minMulai}) pada usia ${minMulai - lahir} tahun — periksa tanggal lahir dan tanggal mulai.`);
+    } else if (maxLulus - minMulai >= 8) {
+      flags.push(`Pengalaman paling awal (${minMulai}) dimulai ${maxLulus - minMulai} tahun sebelum lulus (${maxLulus}) — periksa apakah tahunnya terbaca benar.`);
+    }
   }
   if (ex.tanggal_lahir) {
     const y = Number(/^(\d{4})/.exec(ex.tanggal_lahir)?.[1] ?? 0);

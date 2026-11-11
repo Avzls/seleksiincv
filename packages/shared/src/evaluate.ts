@@ -123,8 +123,13 @@ function evaluateOne(rule: Rule, ex: Extraction, d: Derived, aliases: Record<str
       const ketemu = syarat.filter((_, i) => hits.includes(wanted[i]));
       // Sebutkan yang DICARI, bukan cuma yang ketemu. Tanpa itu HRD membaca
       // "Ditemukan 0/2: —" dan tidak tahu syarat apa yang tidak terpenuhi.
+      // Saat gagal, sebutkan juga yang DIMILIKI kandidat: pertanyaan berikutnya
+      // selalu "lha di CV-nya ada PHP kok", padahal yang diminta framework/Laravel.
+      const punya = asList(raw);
+      const daftarPunya = punya.slice(0, 10).join(', ') + (punya.length > 10 ? ', …' : '');
+      const note = `Ditemukan ${hits.length}/${wanted.length}: ${ketemu.join(', ') || '—'} (dicari ${syarat.join(', ')}).`;
       return { ...base, result: ok ? 'pass' : 'fail',
-        note: `Ditemukan ${hits.length}/${wanted.length}: ${ketemu.join(', ') || '—'} (dicari ${syarat.join(', ')}).` };
+        note: ok ? note : `${note} Kandidat punya: ${daftarPunya || '—'}.` };
     }
     case 'has_level_gte': {
       const wantName = normalize(asList(value)[0] ?? value);
