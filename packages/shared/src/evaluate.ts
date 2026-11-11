@@ -1,5 +1,5 @@
 import type { Extraction, Derived, Rule, Evaluation, RuleResult } from './schema.ts';
-import { EDU_ORDER, BAHASA_LEVEL, canon, normalize, FIELD_BY_KEY } from './catalog.ts';
+import { EDU_ORDER, BAHASA_LEVEL, canon, normalize, FIELD_BY_KEY, labelOf } from './catalog.ts';
 
 export interface EvaluateContext {
   aliases?: Record<string, string>;
@@ -111,12 +111,20 @@ function evaluateOne(rule: Rule, ex: Extraction, d: Derived, aliases: Record<str
     }
     case 'has_any':
     case 'has_all': {
-      const wanted = asList(value).map((x) => canon(x, aliases));
+      const syarat = asList(value);
+      const wanted = syarat.map((x) => canon(x, aliases));
       const have = asList(raw).map((x) => canon(x, aliases));
       if (wanted.length === 0) return { ...base, note: 'Daftar syarat kosong.' };
       const hits = wanted.filter((w) => have.some((h) => h === w || h.includes(w) || w.includes(h)));
       const ok = rule.op === 'has_all' ? hits.length === wanted.length : hits.length > 0;
-      return { ...base, result: ok ? 'pass' : 'fail', note: `Ditemukan ${hits.length}/${wanted.length}: ${hits.join(', ') || '—'}.` };
+      // Yang salah tampil adalah nilai hasil `canon()`, yang bisa berbeda dari
+      // tulisan HRD ("Mysql" jadi "sql"). Petakan balik lewat indeks supaya
+      // catatan memakai istilah yang persis diketik HRD.
+      const ketemu = syarat.filter((_, i) => hits.includes(wanted[i]));
+      // Sebutkan yang DICARI, bukan cuma yang ketemu. Tanpa itu HRD membaca
+      // "Ditemukan 0/2: —" dan tidak tahu syarat apa yang tidak terpenuhi.
+      return { ...base, result: ok ? 'pass' : 'fail',
+        note: `Ditemukan ${hits.length}/${wanted.length}: ${ketemu.join(', ') || '—'} (dicari ${syarat.join(', ')}).` };
     }
     case 'has_level_gte': {
       const wantName = normalize(asList(value)[0] ?? value);
@@ -182,7 +190,7 @@ function flagDetails(flags: string[]): Detail[] {
 export function ringkasAlasan(ev: Evaluation): string {
   const fails = ev.details.filter((x) => x.result === 'fail');
   const unk = ev.details.filter((x) => x.result === 'unknown');
-  if (fails.length) return `${fails.length} kriteria wajib tidak terpenuhi: ${fails.slice(0, 2).map((f) => f.field).join(', ')}`;
+  if (fails.length) return `${fails.length} kriteria wajib tidak terpenuhi: ${fails.slice(0, 2).map((f) => labelOf(f.field)).join(', ')}`;
   if (unk.length) return `${unk.length} data belum jelas: ${unk.slice(0, 2).map((f) => f.note).join('; ')}`;
   if (ev.status === 'lulus') return 'Semua kriteria wajib terpenuhi.';
   return 'Perlu pemeriksaan manual.';

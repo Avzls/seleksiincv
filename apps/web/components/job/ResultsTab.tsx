@@ -45,6 +45,7 @@ import type {
   RuleResult,
 } from '@/lib/types';
 import { FINAL_STATUS, RESULT_LABEL, fmtWIB, statusLabel } from '@/lib/ui';
+import { labelOf } from '@seleksiin/shared/catalog';
 
 type Filter = 'semua' | FinalStatus | 'gagal_baca';
 
@@ -1028,7 +1029,7 @@ function CandidateBody({ detail }: { detail: CandidateDetail }) {
                 <ResultIcon result={d.result} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-ink">
-                    {d.field === '_konsistensi' ? 'Konsistensi data' : d.field}
+                    {labelOf(d.field)}
                   </p>
                   <p className="text-xs text-muted">{d.note || RESULT_LABEL[d.result]}</p>
                 </div>

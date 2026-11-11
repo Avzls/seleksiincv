@@ -29,6 +29,20 @@ export const FIELD_BY_KEY: Record<string, FieldDef> = Object.fromEntries(
   FIELD_CATALOG.map((f) => [f.key, f]),
 );
 
+/** Field turunan di luar katalog yang tetap muncul di panel keputusan. */
+const EXTRA_LABEL: Record<string, string> = {
+  _konsistensi: 'Konsistensi data',
+};
+
+/**
+ * Label manusiawi untuk kunci field kriteria. Dipakai panel keputusan supaya
+ * HRD membaca "Keahlian", bukan "skill". Kunci tak dikenal (field custom)
+ * dikembalikan apa adanya.
+ */
+export function labelOf(key: string): string {
+  return FIELD_BY_KEY[key]?.label ?? EXTRA_LABEL[key] ?? key;
+}
+
 /** Alias bawaan, bisa ditimpa per lowongan (tabel job_aliases). */
 export const DEFAULT_ALIASES: Record<string, string> = {
   'ms excel': 'excel', 'microsoft excel': 'excel', 'ms. excel': 'excel',
