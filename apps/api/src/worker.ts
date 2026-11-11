@@ -5,7 +5,7 @@ import { boss, QUEUE, startBoss, stopBoss, publish, type ExtractJob } from './qu
 import { systemPool } from './db.ts';
 import { one, all, batchCost, pauseBatch, cleanupTemp, runRetention, getSetting, diskUsage } from './system.ts';
 import { runPipeline, failReasonUI } from './pipeline.ts';
-import { evaluate, ringkasAlasan, type Rule, type ExperienceConfig, type BatchMode } from '@seleksiin/shared';
+import { evaluate, ringkasAlasan, flagsForEval, type Rule, type ExperienceConfig, type BatchMode } from '@seleksiin/shared';
 import type { AIUsage, CustomFieldSpec } from './ai.ts';
 
 /**
@@ -196,8 +196,8 @@ async function processOne(data: ExtractJob): Promise<'done' | 'defer' | 'skip'> 
 
     const ex = pipe.result;
     const ev = crit
-      ? evaluate(ex.data, ex.derived, crit.rules, { aliases, flags: ex.flags })
-      : evaluate(ex.data, ex.derived, [], { aliases, flags: ex.flags });
+      ? evaluate(ex.data, ex.derived, crit.rules, { aliases, flags: flagsForEval(ex.data, ex.flags) })
+      : evaluate(ex.data, ex.derived, [], { aliases, flags: flagsForEval(ex.data, ex.flags) });
     const summary = ringkasAlasan(ev);
     const name = ex.data.nama ?? null;
 

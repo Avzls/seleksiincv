@@ -82,6 +82,23 @@ export function checkConsistency(ex: Extraction): string[] {
   return [...new Set(flags)];
 }
 
+/**
+ * Flag yang dipakai saat MENILAI, bukan saat membaca berkas.
+ *
+ * Konsistensi selalu dihitung ulang: hasilnya bergantung pada data kandidat dan
+ * tahun berjalan, jadi flag basi dari baris ekstraksi tidak boleh ikut terbawa
+ * (pernah terjadi — aturan lama menandai "kerja sambil kuliah" sebagai
+ * kejanggalan, dan evaluasi ulang tetap menampilkan tanda itu).
+ *
+ * Flag lain (mis. halaman terpotong, bentuk keluaran yang dirapikan) adalah
+ * fakta saat berkas dibaca dan tidak bisa dihitung ulang, jadi tetap dipakai.
+ */
+const FLAG_KONSISTENSI_LAMA = /^Mulai bekerja \(\d{4}\) jauh sebelum lulus \(\d{4}\)\.$/;
+export function flagsForEval(ex: Extraction, tersimpan: string[] = []): string[] {
+  const lain = tersimpan.filter((f) => !FLAG_KONSISTENSI_LAMA.test(String(f).trim()));
+  return [...new Set([...checkConsistency(ex), ...lain])];
+}
+
 // ---------------------------------------------------------------- perapian
 // Model bahasa kadang mengirim bentuk yang benar MAKNA-nya tapi salah BENTUK:
 // "SMK" untuk jenjang, "kepanitiaan" untuk jenis pengalaman, "3,70" untuk IPK,

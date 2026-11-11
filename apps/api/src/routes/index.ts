@@ -6,7 +6,7 @@ import { h, apiError, ownJob, activeCriteria, ruleFromRow, jobAliases, pageArgs,
 import { auditTx } from '../auth.ts';
 import { getSetting } from '../db.ts';
 import {
-  evaluate, ringkasAlasan, FIELD_CATALOG, RuleSchema, ExperienceConfigSchema,
+  evaluate, ringkasAlasan, flagsForEval, FIELD_CATALOG, RuleSchema, ExperienceConfigSchema,
   DEFAULT_EXPERIENCE_CONFIG, plusDays, formatID, type Rule,
 } from '@seleksiin/shared';
 import { mountBatches } from './batches.ts';
@@ -163,7 +163,7 @@ api.post('/jobs/:id/criteria/simulate', h(async (req, _res, _user, c) => {
     // Nilai turunan dihitung ulang dengan konfigurasi pengalaman yang berlaku
     // sekarang, bukan angka basi dari saat ekstraksi.
     const derived = deriveUlang(j, row.data);
-    const ev = evaluate(row.data, derived, rules, { aliases, flags: row.flags ?? [] });
+    const ev = evaluate(row.data, derived, rules, { aliases, flags: flagsForEval(row.data, row.flags ?? []) });
     out[ev.status === 'lulus' ? 'lulus' : ev.status === 'tidak_lulus' ? 'tidak_lulus' : 'review']++;
   }
   return out;
@@ -247,7 +247,7 @@ api.post('/jobs/:id/re-evaluate', h(async (req, _res, user, c) => {
     // Hitung ulang turunan dengan konfigurasi pengalaman yang berlaku sekarang,
     // lalu simpan hasil segarnya supaya angka di halaman kandidat ikut berubah.
     const derived = deriveUlang(j, row.data);
-    const ev = evaluate(row.data, derived, rules, { aliases, flags: row.flags ?? [] });
+    const ev = evaluate(row.data, derived, rules, { aliases, flags: flagsForEval(row.data, row.flags ?? []) });
     const summary = ringkasAlasan(ev);
     await c.query('UPDATE public.extractions SET derived=$2 WHERE id=$1',
       [row.extraction_id, JSON.stringify(derived)]);
