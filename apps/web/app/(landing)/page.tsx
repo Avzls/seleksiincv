@@ -483,28 +483,28 @@ export default function LandingPage() {
 
           <canvas className="lp-fx" ref={canvasRef} />
         </div>
-
-        <footer className="lp-footer">
-          <span className="lp-copy">© 2026 Seleksiin</span>
-          <nav className="lp-footer-nav">
-            <a href="/license">Lisensi</a>
-            <a href="/dmca">DMCA</a>
-            <a href="/terms">Ketentuan Layanan</a>
-            <a href="/privacy">Kebijakan Privasi</a>
-          </nav>
-          <span className="lp-made">
-            Dibuat oleh{' '}
-            <a
-              className="lp-made-link"
-              href="https://www.linkedin.com/in/alvinmalik/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Alvin Malik
-            </a>
-          </span>
-        </footer>
       </div>
+
+      <footer className="lp-footer">
+        <span className="lp-copy">© 2026 Seleksiin</span>
+        <nav className="lp-footer-nav">
+          <a href="/license">Lisensi</a>
+          <a href="/dmca">DMCA</a>
+          <a href="/terms">Ketentuan Layanan</a>
+          <a href="/privacy">Kebijakan Privasi</a>
+        </nav>
+        <span className="lp-made">
+          Dibuat oleh{' '}
+          <a
+            className="lp-made-link"
+            href="https://www.linkedin.com/in/alvinmalik/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Alvin Malik
+          </a>
+        </span>
+      </footer>
     </div>
   );
 }
